@@ -317,7 +317,7 @@ class Stack(FromDictMixin):
         if hourly_temp != self.hourly_counter:
             self.hour_change = True
             self.voltage_signal = self.voltage_history
-            self.voltage_history = np.array([])
+            # self.voltage_history = np.array([])
         else:
             self.hour_change = False
 
@@ -519,7 +519,8 @@ class Stack(FromDictMixin):
             V (optional): stack voltage
             return :: Pdc [kW]: stack power
         """
-        V = V or (self.cell.calc_cell_voltage(Idc, self.temperature))
+        if V is None:
+            V = self.cell.calc_cell_voltage(Idc, self.temperature)
         Pdc = Idc * V * self.n_cells
         Pdc = Pdc / 1000.0  # [kW]
 
