@@ -5,22 +5,27 @@ This example performs a fully controlled electrolyzer simulation using the
 
 import os
 
-import numpy as np
+import electrolyzer.tools.validation as val
 
-from electrolyzer.simulation.bert import run_electrolyzer
+
+# import numpy as np
+
+# from electrolyzer.simulation.bert import run_electrolyzer
 
 
 fname_input_modeling = os.path.join(
     os.path.dirname(os.path.realpath(__file__)), "modeling_options.yaml"
 )
 
-turbine_rating = 3.4  # MW
+modeling_options = val.load_modeling_yaml(fname_input_modeling)
+[]
+# turbine_rating = 3.4  # MW
 
-# Create cosine test signal
-test_signal_angle = np.linspace(0, 8 * np.pi, 3600 * 8 + 10)
-base_value = (turbine_rating / 2) + 0.2
-variation_value = turbine_rating - base_value
-power_test_signal = (base_value + variation_value * np.cos(test_signal_angle)) * 1e6
+# # Create cosine test signal
+# test_signal_angle = np.linspace(0, 8 * np.pi, 3600 * 8 + 10)
+# base_value = (turbine_rating / 2) + 0.2
+# variation_value = turbine_rating - base_value
+# power_test_signal = (base_value + variation_value * np.cos(test_signal_angle)) * 1e6
 
-res = run_electrolyzer(fname_input_modeling, power_test_signal)
-print(res)
+# res = run_electrolyzer(fname_input_modeling, power_test_signal)
+# print(res)
