@@ -189,7 +189,7 @@ def test_run(mocker):
     assert_array_equal(stack.voltage_history, [])
 
 
-def test_create_polarization(stack: Stack):
+def test_create_polarization(stack: Stack, subtests):
     # TODO remake this
     """
     Should create a polarization curve based on fit for the specified model over a
@@ -214,8 +214,8 @@ def test_create_polarization(stack: Stack):
         7.96586249e-01,
         1.11445867e01,
     ]
-
-    assert_array_almost_equal(fit_params, expected, decimal=2)
+    with subtests.test("curve coefficients are correct"):
+        assert_array_almost_equal(fit_params, expected, decimal=2)
 
 
 def test_convert_power_to_current(stack: Stack):
