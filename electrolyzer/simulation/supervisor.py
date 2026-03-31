@@ -6,8 +6,19 @@ import numpy as np
 import numpy.typing as npt
 from attrs import field, define
 
-from electrolyzer.simulation.stack import Stack
 from electrolyzer.tools.type_dec import NDArrayInt, NDArrayFloat, FromDictMixin
+from electrolyzer.simulation.stack import Stack
+from electrolyzer.tools.validators import contains
+
+
+@define
+class DecisionControlPolicyConfig(FromDictMixin):
+    # Only used if control_type is "DescisionControl"
+    eager_on: bool = field(default=False)
+    eager_off: bool = field(default=False)
+    sequential: bool = field(default=False)
+    even_dist: bool = field(default=False)
+    baseline: bool = field(default=True)
 
 
 @define
@@ -28,7 +39,23 @@ class Supervisor(FromDictMixin):
     name: str = field(default="electrolyzer_001")
     description: str = field(default="An electrolyzer model")
 
-    control_type: str = field(init=False, default="BaselineDeg")
+    control_type: str = field(
+        init=False,
+        converter=(str.strip, str.lower),
+        default="baselinedeg",
+        validator=contains(
+            [
+                "powersharingrotation",
+                "sequentialrotation",
+                "evenspliteagerdeg",
+                "evensplithesitantdeg",
+                "sequentialevenweardeg",
+                "sequentialsingleweardeg",
+                "baselinedeg",
+                "decisioncontrol",
+            ]
+        ),
+    )
     n_stacks: int = field(init=False, default=1)
 
     # decision-based controller policies
@@ -112,7 +139,7 @@ class Supervisor(FromDictMixin):
             # TODO: decide how to initialize past_power
             self.past_power = [0]
 
-        if "Decision" in self.control_type:
+        if self.control_type == "decisioncontrol":
             self.eager_on = self.controller["policy"]["eager_on"]
             self.eager_off = self.controller["policy"]["eager_off"]
             self.sequential = self.controller["policy"]["sequential"]
@@ -193,26 +220,26 @@ class Supervisor(FromDictMixin):
 
     def get_power_distribution(self, power_in):
         # Calculated stack scheduling and power distribution
-        if self.control_type == "PowerSharingRotation":
+        if self.control_type == "powersharingrotation":
             stack_power, curtailed_wind = self.power_sharing_rotation(power_in)
-        elif self.control_type == "SequentialRotation":
+        elif self.control_type == "sequentialrotation":
             stack_power, curtailed_wind = self.sequential_rotation(power_in)
-        elif self.control_type == "EvenSplitEagerDeg":
+        elif self.control_type == "evenspliteagerdeg":
             stack_power = self.distribute_power_equal_eager(power_in)
             curtailed_wind = 0
-        elif self.control_type == "EvenSplitHesitantDeg":
+        elif self.control_type == "evensplithesitantdeg":
             stack_power = self.distribute_power_equal_hesitant(power_in)
             curtailed_wind = 0
-        elif self.control_type == "SequentialEvenWearDeg":
+        elif self.control_type == "sequentialevenweardeg":
             stack_power = self.distribute_power_sequential_even_wear(power_in)
             curtailed_wind = 0
-        elif self.control_type == "SequentialSingleWearDeg":
+        elif self.control_type == "sequentialsingleweardeg":
             stack_power = self.distribute_power_sequential_single_wear(power_in)
             curtailed_wind = 0
-        elif self.control_type == "BaselineDeg":
+        elif self.control_type == "baselinedeg":
             stack_power = self.baseline_controller(power_in)
             curtailed_wind = 0
-        elif self.control_type == "DecisionControl":
+        elif self.control_type == "decisioncontrol":
             stack_power = self.decision_ctrl(power_in)
             curtailed_wind = 0
         else:
