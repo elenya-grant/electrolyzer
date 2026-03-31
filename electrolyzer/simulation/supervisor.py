@@ -5,6 +5,7 @@ This module defines the Hydrogen Electrolyzer control code.
 import numpy as np
 import numpy.typing as npt
 from attrs import field, define
+from attrs.validators import gt
 
 from electrolyzer.tools.type_dec import NDArrayInt, NDArrayFloat, FromDictMixin
 from electrolyzer.simulation.stack import Stack
@@ -22,23 +23,7 @@ class DecisionControlPolicyConfig(FromDictMixin):
 
 
 @define
-class Supervisor(FromDictMixin):
-    # Stack parameters #
-    ####################
-
-    dt: float
-    supervisor: dict
-    controller: dict
-    stack: dict
-    degradation: dict
-    cell_params: dict
-    costs: dict  # TODO: should this be connected here?
-    initialize: bool = False
-    initial_power_kW: float = 0.0
-
-    name: str = field(default="electrolyzer_001")
-    description: str = field(default="An electrolyzer model")
-
+class ControllerConfig(FromDictMixin):
     control_type: str = field(
         init=False,
         converter=(str.strip, str.lower),
@@ -56,6 +41,40 @@ class Supervisor(FromDictMixin):
             ]
         ),
     )
+    policy: dict | DecisionControlPolicyConfig = field(default={})
+
+    def __attrs_post_init__(self):
+        if self.control_type == "descisioncontrol":
+            if isinstance(self.policy, dict):
+                self.policy = DecisionControlPolicyConfig.from_dict(self.policy)
+
+
+@define
+class SupervisorConfig(FromDictMixin):
+    n_stacks: int = field(validator=gt(0))
+    system_rating_MW: float | int | None = field(default=None)
+
+
+@define
+class Supervisor(FromDictMixin):
+    # Stack parameters #
+    ####################
+
+    dt: float
+    supervisor: dict | SupervisorConfig
+    controller: dict | ControllerConfig
+    stack: dict
+    degradation: dict
+    cell_params: dict
+    costs: dict  # TODO: should this be connected here?
+    initialize: bool = False
+    initial_power_kW: float = 0.0
+
+    name: str = field(default="electrolyzer_001")
+    description: str = field(default="An electrolyzer model")
+
+    control_type: str = field(init=False)
+
     n_stacks: int = field(init=False, default=1)
 
     # decision-based controller policies
@@ -129,8 +148,12 @@ class Supervisor(FromDictMixin):
             'EHOV': eager on, hesitant off, rotation order, variable power dist
             'EHOE': eager on, hesitant off, rotation order, even power dist
         """
-        self.control_type = self.controller["control_type"]
-        self.n_stacks = self.supervisor["n_stacks"]
+        if isinstance(self.controller, dict):
+            self.controller = ControllerConfig.from_dict(self.controller)
+        if isinstance(self.supervisor, dict):
+            self.supervisor = SupervisorConfig.from_dict(self.supervisor)
+        self.control_type = self.controller.control_type
+        self.n_stacks = self.supervisor.n_stacks
 
         if "sequential" in self.control_type.lower():
             # TODO: current filter width hardcoded at 5 min, make an input
@@ -140,11 +163,11 @@ class Supervisor(FromDictMixin):
             self.past_power = [0]
 
         if self.control_type == "decisioncontrol":
-            self.eager_on = self.controller["policy"]["eager_on"]
-            self.eager_off = self.controller["policy"]["eager_off"]
-            self.sequential = self.controller["policy"]["sequential"]
-            self.even_dist = self.controller["policy"]["even_dist"]
-            self.baseline = self.controller["policy"]["baseline"]
+            self.eager_on = self.controller.policy.eager_on
+            self.eager_off = self.controller.policy.eager_off
+            self.sequential = self.controller.policy.sequential
+            self.even_dist = self.controller.policy.even_dist
+            self.baseline = self.controller.policy.baseline
 
         self.active_constant = np.zeros(self.n_stacks)
         self.active = np.zeros(self.n_stacks)
@@ -163,10 +186,10 @@ class Supervisor(FromDictMixin):
             self.initialize_plant_stacks()
 
         # Establish system rating
-        if "system_rating_MW" in self.supervisor:
-            self.system_rating_MW = self.supervisor["system_rating_MW"]
+        if self.supervisor.system_rating_MW is not None:
+            self.system_rating_MW = self.supervisor.system_rating_MW
         else:
-            self.n_stacks * self.stack_rating_kW / 1e3
+            self.system_rating_MW = self.n_stacks * self.stack_rating_kW / 1e3
 
     def create_electrolyzer_stacks(self):
         # initialize electrolyzer objects
