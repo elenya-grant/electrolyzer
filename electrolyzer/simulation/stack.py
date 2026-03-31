@@ -11,7 +11,7 @@ from scipy.signal import tf2ss, cont2discrete
 from scipy.constants import physical_constants
 
 from electrolyzer.tools.type_dec import NDArrayFloat, FromDictMixin, array_converter
-from electrolyzer.tools.validators import contains
+from electrolyzer.tools.validators import contains, range_val
 from electrolyzer.simulation.cell_models.pem import PEMCell, PEM_electrolyzer_model
 from electrolyzer.simulation.cell_models.alkaline import (
     AlkalineCell,
@@ -20,6 +20,43 @@ from electrolyzer.simulation.cell_models.alkaline import (
 
 
 F, _, _ = physical_constants["Faraday constant"]  # Faraday's constant [C/mol]
+
+
+@define
+class DegradationConfig(FromDictMixin):
+    eol_eff_percent_loss: float = field(validator=range_val(0, 100))
+
+    rate_steady: float = field()
+    rate_fatigue: float = field()
+    rate_onoff: float = field()
+    hydrogen_degradation_penalty: bool = field(default=True)
+
+
+# Stack config is for operation
+@define
+class StackConfig(FromDictMixin):
+    temperature: float = field()
+    n_cells: int = field()
+    degradation: dict = field()
+    max_current: float = field(default=1000)  # TODO this is a bad default, fix later
+    min_power: float = field(default=None)
+    base_turn_on_delay: float = 600
+
+
+class StackSimulationHistory:
+    def __init__(self, n_timesteps):
+        self.voltage_signal = np.zeros(n_timesteps)
+        self.degradation_history = np.zeros(n_timesteps)
+        self.power_input_history = np.zeros(n_timesteps)
+        self.voltage_history = np.zeros(n_timesteps)
+        self.current_history = np.zeros(n_timesteps)
+        # H2_mfr, H2_mass_out
+
+    def value(self, name, set_value=None):
+        if set_value is not None:
+            self.__setattr__(name, set_value)
+        else:
+            return self.__getattribute__(name)
 
 
 @define
