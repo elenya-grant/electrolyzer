@@ -9,7 +9,7 @@ This module defines a Hydrogen Electrolyzer Cell
 # * add a separate script to show results
 
 import numpy as np
-from attrs import define
+from attrs import field, define
 from scipy.constants import R, physical_constants, convert_temperature
 
 from electrolyzer.tools.type_dec import FromDictMixin
@@ -32,6 +32,31 @@ def PEM_electrolyzer_model(X, a, b, c, d, e, f):
 F, _, _ = physical_constants["Faraday constant"]  # Faraday's constant [C/mol]
 P_ATMO, _, _ = physical_constants["standard atmosphere"]  # Pa
 P_STD, _, _ = physical_constants["standard-state pressure"]  # Pa (1bar)
+
+
+@define
+class PEMCellConfig(FromDictMixin):
+    cell_area: float
+    turndown_ratio: float
+    max_current_density: float
+    # everything below is new
+    p_anode: float  # bar
+    p_cathode: float  # bar
+
+    i_0_a: float
+    i_0_c: float
+    e_m: float
+    R_ohmic_elec: float
+    f_1: float  # faradaic coefficient in mA^2/cm^4
+    f_2: float  # faradaic coefficient [unitless]
+    # If we rework this class to be even more generic, we can have these be specified
+    # as configuration params
+
+    alpha_a: float = field(default=2)
+    alpha_c: float = field(default=0.5)
+
+    # number of electrons transferred in reaction
+    n: int = 2
 
 
 @define
