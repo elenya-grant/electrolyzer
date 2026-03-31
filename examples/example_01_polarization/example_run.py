@@ -25,11 +25,10 @@ stack_dict = {
         },
     },
     "degradation": {
-        "PEM_params": {
-            "rate_steady": 1.41737929e-10,
-            "rate_fatigue": 3.33330244e-07,
-            "rate_onoff": 1.47821515e-04,
-        }
+        "eol_eff_percent_loss": 10.0,
+        "rate_steady": 1.41737929e-10,
+        "rate_fatigue": 3.33330244e-07,
+        "rate_onoff": 1.47821515e-04,
     },
     "dt": 1,
 }

@@ -16,10 +16,9 @@ electrolyzer:
         stack_rating_kW: 5 # [kW]
 
     degradation:
-        ALK_params:
-            rate_steady: 5.092592592592592e-09
-            rate_fatigue: 1.2820512820512823e-05
-            rate_onoff: 3.0726072607260716e-04
+        rate_steady: 5.092592592592592e-09
+        rate_fatigue: 1.2820512820512823e-05
+        rate_onoff: 3.0726072607260716e-04
 
     cell_params:
         cell_type: alkaline
