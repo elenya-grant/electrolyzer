@@ -194,15 +194,15 @@ class Supervisor(FromDictMixin):
         else:
             self.system_rating_MW = self.n_stacks * self.stack_rating_kW / 1e3
 
-    def create_electrolyzer_stacks(self):
+    def create_electrolyzer_stacks(self, stack_config):
         # initialize electrolyzer objects
         stacks = np.empty(self.n_stacks, Stack)
-        self.stack["dt"] = self.dt
-        self.stack["degradation"] = self.degradation
-        self.stack["cell_params"] = self.cell_params
+        # self.stack["dt"] = self.dt
+        # self.stack["degradation"] = self.degradation
+        # self.stack["cell_params"] = self.cell_params
 
         for i in range(self.n_stacks):
-            stacks[i] = Stack.from_dict(self.stack)
+            stacks[i] = Stack.from_dict(stack_config)
             # TODO: replace with proper logging
             # print(
             #     "electrolyzer stack ",

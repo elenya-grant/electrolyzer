@@ -38,6 +38,7 @@ def create_electrolyzer(modeling_options):
 
     # Create Supervisor
     supervisor = Supervisor.from_dict(modeling_options["supervisor"])
+    supervisor.create_electrolyzer_stacks(stack_config)
     supervisor.run_control()
 
 
