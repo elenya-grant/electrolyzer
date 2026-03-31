@@ -53,6 +53,9 @@ class ControllerConfig(FromDictMixin):
 class SupervisorConfig(FromDictMixin):
     n_stacks: int = field(validator=gt(0))
     system_rating_MW: float | int | None = field(default=None)
+    # below used to be at higher-level
+    initialize: bool = field(default=False)
+    initial_power_kW: bool = field(default=0.0)
 
 
 @define
@@ -63,15 +66,15 @@ class Supervisor(FromDictMixin):
     dt: float
     supervisor: dict | SupervisorConfig
     controller: dict | ControllerConfig
-    stack: dict
-    degradation: dict
-    cell_params: dict
-    costs: dict  # TODO: should this be connected here?
+    # stack: Stack = field(init=False)
+    # degradation: dict
+    # cell_params: dict
+    # costs: dict  # TODO: should this be connected here?
     initialize: bool = False
     initial_power_kW: float = 0.0
 
-    name: str = field(default="electrolyzer_001")
-    description: str = field(default="An electrolyzer model")
+    # name: str = field(default="electrolyzer_001")
+    # description: str = field(default="An electrolyzer model")
 
     control_type: str = field(init=False)
 

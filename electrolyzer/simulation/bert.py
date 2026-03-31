@@ -5,10 +5,40 @@ files.
 
 import numpy as np
 import pandas as pd
+from attrs import field, define
 
 import electrolyzer.tools.validation as val
+from electrolyzer.tools.type_dec import FromDictMixin
+from electrolyzer.simulation.stack import Stack
 from electrolyzer.simulation.supervisor import Supervisor
 from electrolyzer.tools.design.optimization import calc_rated_system
+from electrolyzer.simulation.cell_models.cell_mapper import cells_to_models
+
+
+@define
+class SimulationParamsConfig(FromDictMixin):
+    dt: int | float = field(default=1.0)
+
+
+def create_electrolyzer(modeling_options):
+    simulation_config = SimulationParamsConfig.from_dict(
+        modeling_options.get("simulation", {})
+    )
+    # Create cell
+    cell_class = cells_to_models[
+        modeling_options.get("stack", {}).get("cell_type", "PEM")
+    ]
+    cell_config = modeling_options.get("cell", {}) | simulation_config.as_dict()
+    cell = cell_class.from_dict(cell_config)
+
+    # Create Stack
+    stack_config = modeling_options.get("stack", {}) | simulation_config.as_dict()
+    stack = Stack.from_dict(stack_config)
+    stack.cell = cell
+
+    # Create Supervisor
+    supervisor = Supervisor.from_dict(modeling_options["supervisor"])
+    supervisor.run_control()
 
 
 def _run_electrolyzer_full(modeling_options, power_signal):
@@ -183,7 +213,8 @@ def run_electrolyzer(input_modeling, power_signal, optimize=False):
 
     if isinstance(input_modeling, str):
         # Parse/validate yaml configuration
-        modeling_options = val.load_modeling_yaml(input_modeling)
+        # modeling_options = val.load_modeling_yaml(input_modeling)
+        modeling_options = val.load_yaml(input_modeling)
     else:
         modeling_options = input_modeling
 
