@@ -9,6 +9,7 @@ import rainflow
 from attrs import field, define
 from scipy.signal import tf2ss, cont2discrete
 from scipy.constants import physical_constants
+from attrs.validators import gt
 
 from electrolyzer.tools.type_dec import NDArrayFloat, FromDictMixin, array_converter
 from electrolyzer.tools.validators import contains, range_val
@@ -23,24 +24,41 @@ F, _, _ = physical_constants["Faraday constant"]  # Faraday's constant [C/mol]
 
 
 @define
+class PEMDegradationRates(FromDictMixin):
+    rate_steady: float = field(default=1.41737929e-10)
+    rate_fatigue: float = field(default=3.33330244e-07)
+    rate_onoff: float = field(default=1.47821515e-04)
+
+
+@define
+class ALKDegradationRates(FromDictMixin):
+    rate_steady: float = field(default=5.092592592592592e-09)
+    rate_fatigue: float = field(default=1.2820512820512823e-05)
+    rate_onoff: float = field(default=3.0726072607260716e-04)
+
+
+@define
 class DegradationConfig(FromDictMixin):
     eol_eff_percent_loss: float = field(validator=range_val(0, 100))
-
     rate_steady: float = field()
     rate_fatigue: float = field()
     rate_onoff: float = field()
-    hydrogen_degradation_penalty: bool = field(default=True)
 
 
 # Stack config is for operation
 @define
 class StackConfig(FromDictMixin):
-    temperature: float = field()
-    n_cells: int = field()
-    degradation: dict = field()
+    cell_type: str = field(validator=contains(["PEM", "alkaline"]))
+    temperature: float = field(validator=range_val(50.0, 100.0))
+    n_cells: int = field(validator=gt(0))
+    # eol_eff_percent_loss: float = field(validator=range_val(0, 100))
+    # degradation: dict = field()
     max_current: float = field(default=1000)  # TODO this is a bad default, fix later
     min_power: float = field(default=None)
     base_turn_on_delay: float = 600
+    stack_rating_kW: float = field(default=None)
+
+    hydrogen_degradation_penalty: bool = field(default=True)
 
 
 class StackSimulationHistory:
@@ -79,7 +97,7 @@ class Stack(FromDictMixin):
     # If degradation results in hydrogen losses, hydrogen_degradation_penalty=True
     # If degradation results in more power consumed, hydrogen_degradation_penalty=False
     hydrogen_degradation_penalty: bool = field(default=True)
-    eol_eff_percent_loss: float = field(init=False)
+
     d_eol: float = field(init=False)
 
     max_current: float = field(default=1000)  # TODO this is a bad default, fix later
@@ -97,11 +115,6 @@ class Stack(FromDictMixin):
 
     # Degradation state #
     #####################
-
-    rate_steady: float = field(init=False)  # conversion factor for steady degradation
-    rate_fatigue: float = field(init=False)  # conversion factor for fatigue degradation
-    rate_onoff: float = field(init=False)  # conversion factor for on off degradation
-
     # [s] amount of time this electrolyzer stack has been running
     uptime: float = field(init=False, default=0)
 
@@ -189,45 +202,35 @@ class Stack(FromDictMixin):
     def __attrs_post_init__(self) -> None:
         # Stack parameters #
         ####################
-        # if isinstance(self.degradation, dict):
-        #     deg_rates = ["rate_steady", "rate_fatigue", "rate_onoff"]
-        #     for deg_type in deg_rates:
-        #         if self.cell_type == "PEM":
-        #             deg_val = self.degradation.get("PEM_params",{}).get(deg_type,0.0)
 
-        #         if self.cell_type == "alkaline":
-        #             deg_val = self.degradation.get("ALK_params",{}).get(deg_type,0.0)
-        #     if "PEM_params" in self.degradation:
-        #         self.degradation.pop("PEM_params")
-        #     if "ALK_params" in self.degradation:
-        #         self.degradation.pop("ALK_params")
-        #     self.degradation.setdefault(deg_type, deg_val)
+        if isinstance(self.degradation, dict):
 
-        #     self.degradation = DegradationConfig.from_dict(self.degradation)
-        self.eol_eff_percent_loss = self.degradation["eol_eff_percent_loss"]
+            if self.cell_type == "PEM":
+                deg_rates = PEMDegradationRates.from_dict(
+                    self.degradation, strict=False
+                )
+            if self.cell_type == "alkaline":
+                deg_rates = ALKDegradationRates.from_dict(
+                    self.degradation, strict=False
+                )
+
+            deg_dict = self.degradation | deg_rates.as_dict()
+
+            self.degradation = DegradationConfig.from_dict(deg_dict)
+
         if self.cell_type == "PEM":
-            # initialize electrolzyer cell model
-            self.cell = PEMCell.from_dict(self.cell_params["PEM_params"])
-
-            # set degradation rates
-            self.rate_steady = self.degradation["PEM_params"]["rate_steady"]
-            self.rate_fatigue = self.degradation["PEM_params"]["rate_fatigue"]
-            self.rate_onoff = self.degradation["PEM_params"]["rate_onoff"]
-
             # electrolyzer_model for current calculation
             self.electrolyzer_model = PEM_electrolyzer_model
 
+            # initialize electrolzyer cell model
+            self.cell = PEMCell.from_dict(self.cell_params["PEM_params"])
+
         elif self.cell_type == "alkaline":
-            # initialize electrolyzer cell model
-            self.cell = AlkalineCell.from_dict(self.cell_params["ALK_params"])
-
-            # set degradation rates
-            self.rate_steady = self.degradation["ALK_params"]["rate_steady"]
-            self.rate_fatigue = self.degradation["ALK_params"]["rate_fatigue"]
-            self.rate_onoff = self.degradation["ALK_params"]["rate_onoff"]
-
             # electrolyzer_model for current calculation
             self.electrolyzer_model = ael_electrolyzer_model
+
+            # initialize electrolyzer cell model
+            self.cell = AlkalineCell.from_dict(self.cell_params["ALK_params"])
 
         # [kW] nameplate power rating
         self.stack_rating_kW = self.stack_rating_kW or self.calc_stack_power(
@@ -483,13 +486,13 @@ class Stack(FromDictMixin):
         rf_sum = np.sum([pair[0] * pair[1] for pair in rf_cycles])
         self.rf_track += rf_sum  # running sum of the fatigue value
 
-        return self.rate_fatigue * self.rf_track
+        return self.degradation.rate_fatigue * self.rf_track
 
     def calc_steady_degradation(self):
         # based off degradation due to steady operation
         # from results in https://iopscience.iop.org/article/10.1149/2.0231915jes
 
-        d_s = self.d_s + self.rate_steady * self.cell_voltage * self.dt
+        d_s = self.d_s + self.degradation.rate_steady * self.cell_voltage * self.dt
 
         self.d_s = d_s
         return d_s
@@ -498,7 +501,7 @@ class Stack(FromDictMixin):
         # degradation due to shut downs based off the results in
         # https://iopscience.iop.org/article/10.1149/2.0421908jes/meta
 
-        d_o = self.rate_onoff * self.cycle_count
+        d_o = self.degradation.rate_onoff * self.cycle_count
         self.d_o = d_o
         return d_o
 
@@ -666,7 +669,7 @@ class Stack(FromDictMixin):
         """
 
         # efficiency drop that indicates end-of-life as a percentage
-        eol_eff_mult = (100 + self.eol_eff_percent_loss) / 100
+        eol_eff_mult = (100 + self.degradation.eol_eff_percent_loss) / 100
         V_cell_bol = self.cell.calc_cell_voltage(self.max_current, self.temperature)
         H2_mfr_bol = (
             self.cell.calc_mass_flow_rate(self.temperature, self.max_current)

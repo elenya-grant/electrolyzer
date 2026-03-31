@@ -140,14 +140,14 @@ properties:
                 type: object
                 default:
                     eol_eff_percent_loss: 10
-                    PEM_params:
-                        rate_steady: 1.41737929e-10
-                        rate_fatigue: 3.33330244e-07
-                        rate_onoff: 1.47821515e-04
-                    ALK_params:
-                        rate_steady: 5.092592592592592e-09
-                        rate_fatigue: 1.2820512820512823e-05
-                        rate_onoff: 3.0726072607260716e-04
+                    # PEM_params:
+                    #     rate_steady: 1.41737929e-10
+                    #     rate_fatigue: 3.33330244e-07
+                    #     rate_onoff: 1.47821515e-04
+                    # ALK_params:
+                    #     rate_steady: 5.092592592592592e-09
+                    #     rate_fatigue: 1.2820512820512823e-05
+                    #     rate_onoff: 3.0726072607260716e-04
                 description: Degradation rates for PEM or alkaline electrolyzer
                 properties:
                     eol_eff_percent_loss:
@@ -156,47 +156,47 @@ properties:
                         minimum: 5
                         default: 10
                         maximum: 100
-                    PEM_params:
-                        type: object
-                        default:
-                            rate_steady: 1.41737929e-10
-                            rate_fatigue: 3.33330244e-07
-                            rate_onoff: 1.47821515e-04
-                        description: PEM degradation rates
-                        properties:
-                            rate_steady:
-                                type: number
-                                default: 1.41737929e-10
-                                description: Rate of voltage degradation under steady operation alone
-                            rate_fatigue:
-                                type: number
-                                default: 3.33330244e-07
-                                description: Rate of voltage degradation under fluctuating operation alone
-                            rate_onoff:
-                                type: number
-                                default: 1.47821515e-04
-                                description: Rate of voltage degradation per on/off cycle
+                    # PEM_params:
+                    #     type: object
+                    #     default:
+                    #         rate_steady: 1.41737929e-10
+                    #         rate_fatigue: 3.33330244e-07
+                    #         rate_onoff: 1.47821515e-04
+                    #     description: PEM degradation rates
+                    #     properties:
+                    #         rate_steady:
+                    #             type: number
+                    #             default: 1.41737929e-10
+                    #             description: Rate of voltage degradation under steady operation alone
+                    #         rate_fatigue:
+                    #             type: number
+                    #             default: 3.33330244e-07
+                    #             description: Rate of voltage degradation under fluctuating operation alone
+                    #         rate_onoff:
+                    #             type: number
+                    #             default: 1.47821515e-04
+                    #             description: Rate of voltage degradation per on/off cycle
 
-                    ALK_params:
-                        type: object
-                        default:
-                            rate_steady: 5.092592592592592e-09
-                            rate_fatigue: 1.2820512820512823e-05
-                            rate_onoff: 3.0726072607260716e-04
-                        description: Alkaline degradation rates
-                        properties:
-                            rate_steady:
-                                type: number
-                                default: 5.092592592592592e-09
-                                description: Rate of voltage degradation under steady operation alone
-                            rate_fatigue:
-                                type: number
-                                default: 1.2820512820512823e-05
-                                description: Rate of voltage degradation under fluctuating operation alone
-                            rate_onoff:
-                                type: number
-                                default: 3.0726072607260716e-04
-                                description: Rate of voltage degradation per on/off cycle
+                    # ALK_params:
+                    #     type: object
+                    #     default:
+                    #         rate_steady: 5.092592592592592e-09
+                    #         rate_fatigue: 1.2820512820512823e-05
+                    #         rate_onoff: 3.0726072607260716e-04
+                    #     description: Alkaline degradation rates
+                    #     properties:
+                    #         rate_steady:
+                    #             type: number
+                    #             default: 5.092592592592592e-09
+                    #             description: Rate of voltage degradation under steady operation alone
+                    #         rate_fatigue:
+                    #             type: number
+                    #             default: 1.2820512820512823e-05
+                    #             description: Rate of voltage degradation under fluctuating operation alone
+                    #         rate_onoff:
+                    #             type: number
+                    #             default: 3.0726072607260716e-04
+                    #             description: Rate of voltage degradation per on/off cycle
 
             cell_params:
                 type: object

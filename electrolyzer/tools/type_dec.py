@@ -75,27 +75,28 @@ class FromDictMixin:
     """
 
     @classmethod
-    def from_dict(cls, data: dict):
+    def from_dict(cls, data: dict, strict=True):
         """Maps a data dictionary to an `attr`-defined class.
 
         TODO: Add an error to ensure that either none or all the parameters
             are passed in
 
         Args:
-            data : dict
-                The data dictionary to be mapped.
+            data (dict): The data dictionary to be mapped.
+            strict (bool): A flag enabling strict parameter processing, meaning that no
+                extra parameters may be passed in or an AttributeError will be raised.
         Returns:
-            cls
-                The `attr`-defined class.
+            cls: The `attr`-defined class.
         """
         # Check for any inputs that aren't part of the class definition
-        class_attr_names = [a.name for a in cls.__attrs_attrs__]
-        extra_args = [d for d in data if d not in class_attr_names]
-        if len(extra_args):
-            raise AttributeError(
-                f"""The initialization for {cls.__name__}
-                was given extraneous inputs: {extra_args}"""
-            )
+        if strict:
+            class_attr_names = [a.name for a in cls.__attrs_attrs__]
+            extra_args = [d for d in data if d not in class_attr_names]
+            if len(extra_args):
+                raise AttributeError(
+                    f"""The initialization for {cls.__name__}
+                    was given extraneous inputs: {extra_args}"""
+                )
 
         kwargs = {
             a.name: data[a.name]

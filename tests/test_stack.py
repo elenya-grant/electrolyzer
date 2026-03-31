@@ -18,11 +18,11 @@ def create_stack():
         # "stack_rating_kW": 750,
         "degradation": {
             "eol_eff_percent_loss": 10,
-            "PEM_params": {
-                "rate_steady": 1.41737929e-10,
-                "rate_fatigue": 3.33330244e-07,
-                "rate_onoff": 1.47821515e-04,
-            },
+            # "PEM_params": {
+            "rate_steady": 1.41737929e-10,
+            "rate_fatigue": 3.33330244e-07,
+            "rate_onoff": 1.47821515e-04,
+            # },
         },
         "cell_params": {
             "cell_type": "PEM",
@@ -69,11 +69,11 @@ def test_init(mocker):
         "stack_rating_kW": 750,
         "degradation": {
             "eol_eff_percent_loss": 10,
-            "PEM_params": {
-                "rate_steady": 1.41737929e-10,
-                "rate_fatigue": 3.33330244e-07,
-                "rate_onoff": 1.47821515e-04,
-            },
+            # "PEM_params": {
+            "rate_steady": 1.41737929e-10,
+            "rate_fatigue": 3.33330244e-07,
+            "rate_onoff": 1.47821515e-04,
+            # },
         },
         "cell_params": {
             "cell_type": "PEM",
@@ -277,7 +277,7 @@ def test_calc_steady_degradation(stack: Stack):
 
     # steady degradation should be less than if operating at rated
     max_voltage = stack.cell.calc_cell_voltage(stack.max_current, stack.temperature)
-    penalty_max = max_voltage * t * stack.rate_steady
+    penalty_max = max_voltage * t * stack.degradation.rate_steady
 
     assert penalty_100s > penalty_0s
     assert penalty_100s < penalty_max
@@ -474,11 +474,11 @@ def test_dt_behavior():
         # "stack_rating_kW": 750,
         "degradation": {
             "eol_eff_percent_loss": 10,
-            "PEM_params": {
-                "rate_steady": 1.41737929e-10,
-                "rate_fatigue": 3.33330244e-07,
-                "rate_onoff": 1.47821515e-04,
-            },
+            # "PEM_params": {
+            "rate_steady": 1.41737929e-10,
+            "rate_fatigue": 3.33330244e-07,
+            "rate_onoff": 1.47821515e-04,
+            # },
         },
         "cell_params": {
             "cell_type": "PEM",
