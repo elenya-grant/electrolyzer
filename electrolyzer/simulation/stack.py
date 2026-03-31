@@ -58,6 +58,9 @@ class StackSimulationHistory:
         else:
             return self.__getattribute__(name)
 
+    def append_value(self, name, set_value: float, i: int):
+        self.__getattribute__(name)[i] = set_value
+
 
 @define
 class Stack(FromDictMixin):
@@ -68,7 +71,7 @@ class Stack(FromDictMixin):
     temperature: float = field()
     n_cells: int = field()
 
-    degradation: dict = field()
+    degradation: dict | DegradationConfig = field()
     cell_params: dict = field()
 
     stack_rating_kW: float = field(default=None)
@@ -186,6 +189,21 @@ class Stack(FromDictMixin):
     def __attrs_post_init__(self) -> None:
         # Stack parameters #
         ####################
+        # if isinstance(self.degradation, dict):
+        #     deg_rates = ["rate_steady", "rate_fatigue", "rate_onoff"]
+        #     for deg_type in deg_rates:
+        #         if self.cell_type == "PEM":
+        #             deg_val = self.degradation.get("PEM_params",{}).get(deg_type,0.0)
+
+        #         if self.cell_type == "alkaline":
+        #             deg_val = self.degradation.get("ALK_params",{}).get(deg_type,0.0)
+        #     if "PEM_params" in self.degradation:
+        #         self.degradation.pop("PEM_params")
+        #     if "ALK_params" in self.degradation:
+        #         self.degradation.pop("ALK_params")
+        #     self.degradation.setdefault(deg_type, deg_val)
+
+        #     self.degradation = DegradationConfig.from_dict(self.degradation)
         self.eol_eff_percent_loss = self.degradation["eol_eff_percent_loss"]
         if self.cell_type == "PEM":
             # initialize electrolzyer cell model
