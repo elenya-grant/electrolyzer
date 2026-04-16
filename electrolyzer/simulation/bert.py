@@ -9,7 +9,8 @@ from attrs import field, define
 
 import electrolyzer.tools.validation as val
 from electrolyzer.tools.type_dec import FromDictMixin
-from electrolyzer.simulation.stack import Stack
+
+# from electrolyzer.simulation.stack import Stack
 from electrolyzer.simulation.supervisor import Supervisor
 from electrolyzer.tools.design.optimization import calc_rated_system
 from electrolyzer.simulation.cell_models.cell_mapper import cells_to_models
@@ -33,12 +34,12 @@ def create_electrolyzer(modeling_options):
 
     # Create Stack
     stack_config = modeling_options.get("stack", {}) | simulation_config.as_dict()
-    stack = Stack.from_dict(stack_config)
-    stack.cell = cell
+    # stack = Stack.from_dict(stack_config)
+    # stack.cell = cell
 
     # Create Supervisor
     supervisor = Supervisor.from_dict(modeling_options["supervisor"])
-    supervisor.create_electrolyzer_stacks(stack_config)
+    supervisor.create_electrolyzer_stacks(stack_config, cell)
     supervisor.run_control()
 
 
