@@ -11,7 +11,7 @@ from scipy.signal import tf2ss, cont2discrete
 from scipy.constants import physical_constants
 from attrs.validators import gt
 
-from electrolyzer.tools.type_dec import NDArrayFloat, FromDictMixin, array_converter
+from electrolyzer.tools.type_dec import NDArrayFloat, FromDictMixin
 from electrolyzer.tools.validators import contains, range_val
 from electrolyzer.simulation.cell_models.pem import PEMCell, PEM_electrolyzer_model
 from electrolyzer.simulation.cell_models.alkaline import (
@@ -68,6 +68,9 @@ class StackSimulationHistory:
         self.power_input_history = np.zeros(n_timesteps)
         self.voltage_history = np.zeros(n_timesteps)
         self.current_history = np.zeros(n_timesteps)
+        self.state_history = np.zeros(n_timesteps)
+        self.power_usage_history = np.zeros(n_timesteps)
+        self.h2_production_history = np.zeros(n_timesteps)
         # H2_mfr, H2_mass_out
 
     def value(self, name, set_value=None):
@@ -85,6 +88,7 @@ class Stack(FromDictMixin):
     # Stack parameters #
     ####################
     dt: float = field()
+    n_timesteps: int = field()
     cell_type: str = field(validator=contains(["PEM", "alkaline"]))
     temperature: float = field()
     n_cells: int = field()
@@ -132,20 +136,21 @@ class Stack(FromDictMixin):
 
     hourly_counter: float = field(init=False, default=0)
     hour_change: bool = field(init=False, default=False)
-    voltage_signal: NDArrayFloat = field(
-        init=False, default=[], converter=array_converter
-    )
-    voltage_history: NDArrayFloat = field(
-        init=False, default=[], converter=array_converter
-    )
-    degradation_history: NDArrayFloat = field(
-        init=False, default=[], converter=array_converter
-    )
-    power_input_history: NDArrayFloat = field(
-        init=False, default=[], converter=array_converter
-    )
+    # voltage_signal: NDArrayFloat = field(
+    #     init=False, default=[], converter=array_converter
+    # )
+    # voltage_history: NDArrayFloat = field(
+    #     init=False, default=[], converter=array_converter
+    # )
+    # degradation_history: NDArrayFloat = field(
+    #     init=False, default=[], converter=array_converter
+    # )
+    # power_input_history: NDArrayFloat = field(
+    #     init=False, default=[], converter=array_converter
+    # )
 
     # [V] degradation from fluctuating power only
+    output_history: StackSimulationHistory = field(init=False, default={})
     d_f: float = field(init=False, default=0)
 
     # numer of times the stack has been turned off
@@ -186,6 +191,8 @@ class Stack(FromDictMixin):
     # [s] total time of simulation
     time: float = field(init=False, default=0)
 
+    t: float = field(init=False, default=0)
+
     # [s] time constant
     # https://www.sciencedirect.com/science/article/pii/S0360319911021380
     # section 3.4 # noqa
@@ -203,6 +210,8 @@ class Stack(FromDictMixin):
         # Stack parameters #
         ####################
 
+        self.t = 0
+        self.output_history = StackSimulationHistory(self.n_timesteps)
         if isinstance(self.degradation, dict):
 
             if self.cell_type == "PEM":
@@ -368,6 +377,8 @@ class Stack(FromDictMixin):
 
             self.update_temperature(I_stack, V_cell)
             self.update_degradation()
+            power_usage = self.calc_stack_power(I_stack, V_cell) * 1e3
+
             power_left -= self.calc_stack_power(I_stack, V_cell) * 1e3
             H2_mfr = (
                 self.cell.calc_mass_flow_rate(self.temperature, I_stack) * self.n_cells
@@ -376,31 +387,47 @@ class Stack(FromDictMixin):
 
             H2_mass_out = H2_mfr * self.dt
             self.uptime += self.dt
+            stack_status = 1
 
         else:
             H2_mfr = 0
             H2_mass_out = 0
             self.stack_state, H2_mfr = self.update_dynamics(H2_mfr, self.stack_state)
-
+            power_usage = 0.0
             if self.stack_waiting:
                 self.uptime += self.dt
                 self.I = I_stack
                 self.update_temperature(I_stack, V_cell)
                 self.update_degradation()
                 power_left = 0
+                stack_status = self.wait_time / self.base_turn_on_delay
             else:
                 power_left = P_in
                 V_cell = 0
+                stack_status = 1
 
         self.cell_voltage = V_cell
-        self.voltage_history = np.append(self.voltage_history, [V_cell])
-        self.degradation_history = np.append(
-            self.degradation_history, [self.V_degradation]
+
+        self.output_history.append_value("voltage_history", V_cell, self.t)
+        self.output_history.append_value(
+            "degradation_history", self.V_degradation, self.t
         )
-        self.power_input_history = np.append(self.power_input_history, [P_in])
+        self.output_history.append_value("power_input_history", P_in, self.t)
+        self.output_history.append_value("voltage_signal", V_cell, self.t)
+        self.output_history.append_value("current_history", I_stack, self.t)
+        self.output_history.append_value("state_history", stack_status, self.t)
+        self.output_history.append_value("power_usage_history", power_usage, self.t)
+        self.output_history.append_value("h2_production_history", H2_mass_out, self.t)
+
+        # self.voltage_history = np.append(self.voltage_history, [V_cell])
+        # self.degradation_history = np.append(
+        #     self.degradation_history, [self.V_degradation]
+        # )
+        # self.power_input_history = np.append(self.power_input_history, [P_in])
         # check if it is an hour to decide whether to calculate fatigue
         hourly_temp = self.hourly_counter
         self.time += self.dt
+        self.t += 1
         self.hourly_counter = self.time // 3600
         if hourly_temp != self.hourly_counter:
             self.hour_change = True
